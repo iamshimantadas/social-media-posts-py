@@ -33,6 +33,9 @@ DELAY_SECONDS = 10
 # Maximum text length for a LinkedIn post.
 MAX_POST_TEXT_LENGTH = 2000
 
+#linkedin post description limit
+MAX_DESCRIPTION_LENGTH = 300
+
 REQUEST_TIMEOUT = 60
 
 session = requests.Session()
@@ -86,20 +89,19 @@ def clean_value(value):
     return value.strip()
 
 
-def get_article_text(article):
-    """
-    Build a LinkedIn post with:
-    Title + short description + permalink.
 
-    Maximum length: 2000 characters.
-    """
+
+def get_article_text(article):
+    """Build a LinkedIn post with a description limited to 300 characters."""
 
     title = clean_value(article.get("title"))
+
     content = clean_value(
         article.get("excerpt")
         or article.get("description")
         or article.get("content")
     )
+
     permalink = clean_value(article.get("permalink"))
 
     if not title:
@@ -108,22 +110,9 @@ def get_article_text(article):
     if not permalink:
         raise ValueError("Article permalink is missing.")
 
-    # Reserve space for the title, separators and full URL.
-    fixed_length = len(title) + len(permalink) + 4
-
-    if fixed_length > MAX_POST_TEXT_LENGTH:
-        raise ValueError(
-            "Title and permalink exceed the 2000-character limit."
-        )
-
-    available_length = MAX_POST_TEXT_LENGTH - fixed_length
-
-    # Shorten the description to fit the maximum length.
-    if len(content) > available_length:
-        if available_length >= 4:
-            content = content[:available_length - 3].rstrip() + "..."
-        else:
-            content = content[:available_length]
+    # Limit the description to 300 characters.
+    if len(content) > MAX_DESCRIPTION_LENGTH:
+        content = content[:MAX_DESCRIPTION_LENGTH - 3].rstrip() + "..."
 
     post_text = f"{title}\n\n{content}\n\n{permalink}"
 
